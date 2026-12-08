@@ -612,7 +612,11 @@ var CATS = {
   'bebidas': {name:'Bebidas e licores', photo:'sangria-champanhe-frutos-vermelhos'}
 };
 var TAGS = ['Tradicional','Saudável','Sem açúcar refinado','Vegetariano','Proteico','Sem glúten','Peixe','Air fryer','Forno','Sem forno','Na véspera','Bimby','Máquina de pão'];
-var SERIE = 'pequenos-almocos-chia';
+/* Séries: receitas que pertencem a uma família (a ordem conta). */
+var SERIES = {
+  'chia': {name:'Pequenos-almoços com chia, iogurte e canela', slugs:[]},
+  'bolinhas': {name:'Bolinhas energéticas', slugs:['bolinhas-cenoura','bolinhas-alfarroba-coco','bolinhas-mirtilo-caju','bolas-energeticas-tamaras-cacau-amendoim']}
+};
 
 var R = [
 {slug:'arroz-de-pato', name:'Arroz de pato', accent:'Receita completa', cat:'pratos', tags:['Tradicional','Forno'],
@@ -9075,6 +9079,11 @@ var FEATURED = [
 
 /* ───────── Utilitários ───────── */
 var BY = {}; R.forEach(function(r){ BY[r.slug] = r; });
+R.filter(function(r){ return r.serie; }).sort(function(a, b){ return a.serie - b.serie; }).forEach(function(r){ SERIES.chia.slugs.push(r.slug); });
+Object.keys(SERIES).forEach(function(id){
+  SERIES[id].slugs = SERIES[id].slugs.filter(function(s){ return BY[s]; });
+  SERIES[id].slugs.forEach(function(s, i){ BY[s].serieId = id; BY[s].serieN = i + 1; });
+});
 function $(s, c){ return (c || document).querySelector(s); }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function norm(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
@@ -9193,7 +9202,7 @@ function renderTags(){
   var html = TAGS.map(function(t){
     return '<button class="tag-btn" type="button" data-tag="' + esc(t) + '" aria-pressed="' + (state.tags.indexOf(t) !== -1) + '">' + esc(t) + '</button>';
   }).join('');
-  var active = state.cat || state.tags.length || state.q || state.favs;
+  var active = state.cat || state.tags.length || state.q || state.favs || state.serie;
   if (active) html += '<button class="clear" type="button" id="limpar">Limpar filtros</button>';
   $('#tags').innerHTML = html;
   $('#so-favs').setAttribute('aria-pressed', state.favs);
@@ -9204,6 +9213,7 @@ function filtered(){
     if (state.cat && r.cat !== state.cat) return false;
     for (var i = 0; i < state.tags.length; i++) if (r.tags.indexOf(state.tags[i]) === -1) return false;
     if (state.favs && !isFav(r.slug)) return false;
+    if (state.serie && r.serieId !== state.serie) return false;
     if (q) { var words = q.split(/\s+/); for (var j = 0; j < words.length; j++) if (r.hay.indexOf(words[j]) === -1) return false; }
     return true;
   });
@@ -9240,9 +9250,9 @@ function renderGrid(){
       (state.favs && !favs.length ? 'Toque no coração de uma receita para a guardar aqui.' : 'Experimente outra palavra ou retire alguns filtros.') + '</div>';
   } else grid.innerHTML = list.map(cardHTML).join('');
   $('#count').textContent = list.length === R.length ? plural(R.length, 'receita', 'receitas') : list.length + ' de ' + R.length + ' receitas';
-  $('#catalogo-titulo').textContent = state.favs ? 'As suas favoritas' : state.cat ? CATS[state.cat].name : 'Todas as receitas';
+  $('#catalogo-titulo').textContent = state.favs ? 'As suas favoritas' : state.serie ? 'Série: ' + SERIES[state.serie].name : state.cat ? CATS[state.cat].name : 'Todas as receitas';
 }
-var COLECAO = ["bolo-tamaras-nozes", "bolo-banana-aveia", "bolo-chocolate-banana-aveia", "bolo-coco-banana", "bolo-maca-aveia", "torta-maca-sem-farinha", "torta-abacate-cacau", "bolas-energeticas-tamaras-cacau-amendoim", "bolo-aveia-maca-sem-farinha", "mini-cheesecake-morango-pistacio", "bolinhas-mirtilo-caju", "bolinhas-alfarroba-coco", "bolo-maca-banana", "barras-energeticas"];
+var COLECAO = ["bolo-tamaras-nozes", "bolo-banana-aveia", "bolo-chocolate-banana-aveia", "bolo-coco-banana", "bolo-maca-aveia", "torta-maca-sem-farinha", "torta-abacate-cacau", "bolas-energeticas-tamaras-cacau-amendoim", "bolo-aveia-maca-sem-farinha", "mini-cheesecake-morango-pistacio", "bolinhas-cenoura", "bolinhas-mirtilo-caju", "bolinhas-alfarroba-coco", "bolo-maca-banana", "barras-energeticas"];
 function renderColecao(){
   var el = $('#colecao-strip'); if (!el) return;
   el.innerHTML = COLECAO.filter(function(s){ return BY[s]; }).map(function(s){ return cardHTML(BY[s]).replace('<article class="card">', '<article class="card" role="listitem">'); }).join('');
@@ -9251,7 +9261,7 @@ function renderAll(){ renderCats(); renderTags(); renderGrid(); renderColecao();
 
 $('#cats').addEventListener('click', function(e){
   var b = e.target.closest('[data-cat]'); if (!b) return;
-  state.cat = b.dataset.cat; renderAll();
+  state.cat = b.dataset.cat; state.serie = ''; renderAll();
 });
 $('#tags').addEventListener('click', function(e){
   if (e.target.id === 'limpar') { state = {cat:'', tags:[], q:'', sort:state.sort, favs:false}; $('#pesquisa').value = ''; renderAll(); return; }
@@ -9357,11 +9367,13 @@ function recipeHTML(r){
     return '<div class="tip"><h4>' + esc(t.t) + '</h4>' + (t.p ? '<p>' + esc(t.p) + '</p>' : '') +
       (t.l ? '<ul>' + t.l.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }).join('');
-  var rel = R.filter(function(x){ return x.slug !== r.slug && x.cat === r.cat; });
+  var irmas = r.serieId ? SERIES[r.serieId].slugs.filter(function(s){ return s !== r.slug; }).map(function(s){ return BY[s]; }) : [];
+  var rel = irmas.concat(R.filter(function(x){ return x.slug !== r.slug && x.cat === r.cat && irmas.indexOf(x) === -1; }));
   if (rel.length < 3) rel = rel.concat(R.filter(function(x){ return x.slug !== r.slug && x.cat !== r.cat && x.tags.some(function(t){ return r.tags.indexOf(t) !== -1; }); }));
   rel = rel.slice(0, 3);
-  var serie = r.serie ? '<p class="r-series">Receita ' + r.serie + ' de 5 da série <b>Pequenos-almoços com chia, iogurte e canela</b>. ' +
-    '<button type="button" data-serie>Ver as 5 receitas</button></p>' : '';
+  var se = r.serieId && SERIES[r.serieId], sn = se ? se.slugs.length : 0;
+  var serie = se ? '<p class="r-series">Receita ' + r.serieN + ' de ' + sn + ' da série <b>' + esc(se.name) + '</b>. ' +
+    '<button type="button" data-serie="' + r.serieId + '">Ver as ' + sn + ' receitas</button></p>' : '';
   return '<div class="r-close"><button type="button" data-close aria-label="Fechar receita">' + icon('close') + '</button></div>' +
     '<header class="r-top"><img src="' + photo(r.slug) + '" alt="">' +
       '<div class="r-head"><span class="card-cat">' + esc(CATS[r.cat].name) + '</span>' +
@@ -9424,8 +9436,8 @@ dlg.addEventListener('click', function(e){
   if (e.target.closest('[data-close]')) { dlg.close(); return; }
   var o = e.target.closest('[data-open]'); if (o) { openRecipe(o.dataset.open); return; }
   if (e.target.closest('[data-serie]')) {
-    dlg.close(); state = {cat:'pequeno-almoco', tags:[], q:'chia', sort:state.sort, favs:false};
-    $('#pesquisa').value = 'chia'; renderAll();
+    dlg.close(); state = {cat:'', tags:[], q:'', sort:state.sort, favs:false, serie:e.target.closest('[data-serie]').dataset.serie};
+    $('#pesquisa').value = ''; renderAll();
     $('#catalogo').scrollIntoView({behavior:'smooth'}); return;
   }
   var s = e.target.closest('[data-s]');
