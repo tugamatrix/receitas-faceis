@@ -1,6 +1,6 @@
 /* Receitas Fáceis: funciona offline.
    Guarda a página logo na instalação e, em segundo plano, todas as fotos. */
-var VER = '66bdba43';
+var VER = 'chef-1796725197';
 var SHELL = 'rf-shell-' + VER;
 var IMGS = 'rf-img-v1';
 var FONTS = 'rf-fonts-v1';
