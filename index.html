@@ -615,7 +615,8 @@ var TAGS = ['Tradicional','Saudável','Sem açúcar refinado','Vegetariano','Pro
 /* Séries: receitas que pertencem a uma família (a ordem conta). */
 var SERIES = {
   'chia': {name:'Pequenos-almoços com chia, iogurte e canela', slugs:[]},
-  'bolinhas': {name:'Bolinhas energéticas', slugs:['bolinhas-cenoura','bolinhas-alfarroba-coco','bolinhas-mirtilo-caju','bolas-energeticas-tamaras-cacau-amendoim']}
+  'bolinhas': {name:'Bolinhas energéticas', slugs:['bolinhas-cenoura','bolinhas-alfarroba-coco','bolinhas-mirtilo-caju','bolas-energeticas-tamaras-cacau-amendoim']},
+  'bananas': {name:'Bananas maduras', slugs:['bolachas-aveia-banana','bolo-banana-aveia','bolo-chocolate-banana-aveia','bolo-coco-banana','bolo-maca-banana','torta-abacate-cacau','batido-de-inverno','banana-toast']}
 };
 
 var R = [
@@ -9153,7 +9154,7 @@ function toggleFav(slug){
 }
 R.forEach(function(r){
   r.nIng = items(r.ing).length; r.nSteps = items(r.steps).length;
-  r.hay = norm([r.name, r.accent || '', r.tagline, r.intro, CATS[r.cat].name, r.tags.join(' '), r.ing.join(' ')].join(' '));
+  r.hay = norm((r.serieId ? SERIES[r.serieId].name + ' ' : '') + [r.name, r.accent || '', r.tagline, r.intro, CATS[r.cat].name, r.tags.join(' '), r.ing.join(' ')].join(' '));
 });
 
 var toastT;
